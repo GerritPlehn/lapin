@@ -7833,6 +7833,7 @@ export const LT: Record<string, string> = {
   "Shed": "Vienšlaitis",
   "Mansard": "Mansardinis",
   "Barrel": "Skliautinis",
+  "halfhip": "pusvalminis", "Half-hip": "Pusvalminis", "Half-hip: hip pitch": "Pusvalminis: valmo nuolydis", "Half-hip: hip height": "Pusvalminis: valmo aukštis",
   "Flat": "Plokščias",
   "hip": "keturšlaitis",
   "gable": "dvišlaitis",
