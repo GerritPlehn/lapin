@@ -7956,6 +7956,7 @@ export const SV: Record<string, string> = {
   "Shed": "Pulpettak",
   "Mansard": "Mansardtak",
   "Barrel": "Tunnvalv",
+  "Dormer roof": "Takkupans tak",
   "halfhip": "halvvalmat", "Half-hip": "Halvvalmat tak", "Half-hip: hip pitch": "Halvvalm: valmens lutning", "Half-hip: hip height": "Halvvalm: valmens höjd",
   "Flat": "Platt",
   "hip": "valmat",
