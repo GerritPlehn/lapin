@@ -9,7 +9,13 @@ import type { Grip, GripStep, RefLine, Vec2 } from '../../platform/module';
 import type { NodeDto } from '../../engine/protocol';
 import { CUTOUT_DEFAULTS, cutoutOutline, resizeCutout } from './roofCutout';
 
-export interface RoofOpeningProps { id: string; name?: string; kind?: string; x?: number; y?: number; width?: number; length?: number; depth?: number }
+export interface RoofOpeningProps {
+  id: string; name?: string; kind?: string; x?: number; y?: number; width?: number; length?: number; depth?: number;
+  /** A dormer's roof (decision 3912): gable (the default), shed or half-hip, the half-hip's hip from foot to ridge and its pitch. */
+  dormerShape?: 'gable' | 'shed' | 'halfhip'; pitch?: number; hipHeight?: number; hipPitch?: number;
+  /** Its front window's size (blank: as large as fits). */
+  windowWidth?: number; windowHeight?: number;
+}
 export interface OpeningFrame { d: [number, number]; n: [number, number]; k: number; c?: [number, number] }
 
 /** The smallest a window or a dormer is made, m (the engine's rule too). */

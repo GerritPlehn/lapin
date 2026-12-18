@@ -5401,6 +5401,8 @@ export const FR: Record<string, string> = {
   "Roof window": "Fenêtre de toit", "Dormer": "Lucarne", "dormer": "lucarne", "Shaped by hand": "Formé à la main",
   "Hip": "À quatre pans", "Gable": "À deux pans", "Shed": "Monopente", "Mansard": "Mansardé",
   "Barrel": "En berceau", "Flat": "Plat", "hip": "à quatre pans", "gable": "à deux pans",
+  "Dormer window: width": "Fenêtre de la lucarne : largeur", "Dormer window: height": "Fenêtre de la lucarne : hauteur",
+  "Dormer roof": "Toit de la lucarne",
   "halfhip": "à demi-croupe", "Half-hip": "À demi-croupe", "Half-hip: hip pitch": "Demi-croupe : pente", "Half-hip: hip height": "Demi-croupe : hauteur",
   "shed": "monopente", "mansard": "mansardé", "barrel": "en berceau", "flat": "plat",
   "Hand": "Main", "Side": "Côté", "Hinges on the other side": "Paumelles de l’autre côté", "Opens to the other side of the wall": "S’ouvre de l’autre côté du mur",

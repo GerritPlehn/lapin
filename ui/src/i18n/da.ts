@@ -5401,6 +5401,8 @@ export const DA: Record<string, string> = {
   "Roof window": "Ovenlysvindue", "Dormer": "Kvist", "dormer": "kvist", "Shaped by hand": "Formet i hånden",
   "Hip": "Valmtag", "Gable": "Sadeltag", "Shed": "Pulttag", "Mansard": "Mansardtag",
   "Barrel": "Buetag", "Flat": "Fladt tag", "hip": "valmtag", "gable": "sadeltag",
+  "Dormer window: width": "Kvistens vindue: bredde", "Dormer window: height": "Kvistens vindue: højde",
+  "Dormer roof": "Kvistens tag",
   "halfhip": "halvvalmtag", "Half-hip": "Halvvalmtag", "Half-hip: hip pitch": "Halvvalm: valmens hældning", "Half-hip: hip height": "Halvvalm: valmens højde",
   "shed": "pulttag", "mansard": "mansardtag", "barrel": "buetag", "flat": "fladt tag",
   "Hand": "Hængsling", "Side": "Side", "Hinges on the other side": "Hængsler i den anden side", "Opens to the other side of the wall": "Åbner mod den anden side af væggen",

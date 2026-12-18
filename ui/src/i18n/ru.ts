@@ -7922,6 +7922,8 @@ export const RU: Record<string, string> = {
   "Shed": "Односкатная",
   "Mansard": "Мансардная",
   "Barrel": "Сводчатая",
+  "Dormer window: width": "Слуховое окно: ширина окна", "Dormer window: height": "Слуховое окно: высота окна",
+  "Dormer roof": "Крыша слухового окна",
   "halfhip": "полувальмовая", "Half-hip": "Полувальмовая", "Half-hip: hip pitch": "Полувальма: уклон", "Half-hip: hip height": "Полувальма: высота",
   "Flat": "Плоская",
   "hip": "вальмовая",

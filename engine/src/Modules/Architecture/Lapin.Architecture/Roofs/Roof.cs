@@ -512,7 +512,7 @@ public static class Roof
             }
             else if (o.Opening.Kind == RoofOpening.Dormer)
             {
-                var (w, rf, g, pi) = RoofOpenings.DormerGeometry(o, r.Covering.Thickness);
+                var (w, rf, g, pi) = RoofOpenings.DormerGeometry(o, r.Covering.Thickness, r.Framed ? r.StructureDepth + r.Covering.Thickness : r.Thickness);
                 dormerWalls.AddRange(w); dormerRoofs.AddRange(rf); glass.AddRange(g); plan.Add(pi);
             }
         }

@@ -4,7 +4,7 @@
  * as the roof). The roof's other fields are in the class's own list below.
  */
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { projectOf } from '../../shell/nodeIndex';
 import { Blocks, Plus, Save, Settings2 } from 'lucide-react';
 import { ofClass, typeOf } from '../../engine/model';
@@ -128,8 +128,8 @@ export function RoofSection({ node }: { node: NodeDto }) {
         <table className="roof-openings">
           <caption className="muted small">Roof windows, dormers and cut-outs: drag one's middle grip in plan to move it, its edges' grips to resize it; ×, Delete over its grip or a right-click on it removes it.</caption>
           <tbody>
-            {(node.props.openings as unknown as RoofOpeningProps[]).map((o) => (
-              <tr key={o.id}>
+            {(node.props.openings as unknown as RoofOpeningProps[]).map((o) => (<Fragment key={o.id}>
+              <tr>
                 <td>{openingName(o)}</td>
                 {/* Its size as the model keeps it (decision 280): the width along the eave, the length up the slope (a dormer's follows its heights). */}
                 <td><LengthField metres={widthOf(o)} min={MIN_SIZE} noUnit readOnly={!node.editable} title="Width" onCommit={(v) => { if (v != null) void execute('architecture.updateRoofOpening', { roofId: node.id, id: o.id, width: v }); }} /></td>
@@ -139,7 +139,35 @@ export function RoofSection({ node }: { node: NodeDto }) {
                 <td>{o.kind === 'cutout' && <button type="button" className="icon mini" title="Roof cut-out settings…" data-testid="roof-cutout-settings" disabled={!node.editable} onClick={() => openCutout(node.id, o.id)}><Settings2 size={12} /></button>}
                   <button type="button" className="icon mini" title="Remove" onClick={() => void execute('architecture.removeRoofOpening', { roofId: node.id, id: o.id })}>×</button></td>
               </tr>
-            ))}
+              {o.kind === 'dormer' && (
+                // Its roof's shape (decision 3912) in the row under it; a half-hip's hip beside it (blank: a third of the gable, the dormer's pitch).
+                <tr>
+                  <td colSpan={4}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                      <select value={o.dormerShape ?? 'gable'} disabled={!node.editable} title="Dormer roof" data-testid="roof-dormer-shape"
+                        onChange={(ev) => void execute('architecture.updateRoofOpening', { roofId: node.id, id: o.id, dormerShape: ev.target.value })}>
+                        <option value="gable">Gable</option><option value="shed">Shed</option><option value="halfhip">Half-hip</option>
+                      </select>
+                      {/* Its front window (blank: as large as fits; larger than fits, as large as fits). */}
+                      <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Dormer window: width
+                        <LengthField metres={o.windowWidth ?? null} blank min={0.3} readOnly={!node.editable} title="Dormer window: width" style={{ width: '6em' }} testId="roof-dormer-window-width"
+                          onCommit={(v) => { if (v != null) void execute('architecture.updateRoofOpening', { roofId: node.id, id: o.id, windowWidth: v }); }} /></label>
+                      <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Dormer window: height
+                        <LengthField metres={o.windowHeight ?? null} blank min={0.3} readOnly={!node.editable} title="Dormer window: height" style={{ width: '6em' }} testId="roof-dormer-window-height"
+                          onCommit={(v) => { if (v != null) void execute('architecture.updateRoofOpening', { roofId: node.id, id: o.id, windowHeight: v }); }} /></label>
+                      {o.dormerShape === 'halfhip' && <>
+                        <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Half-hip: hip height
+                        <LengthField metres={o.hipHeight ?? null} blank min={0} readOnly={!node.editable} title="Half-hip: hip height" style={{ width: '6em' }} testId="roof-dormer-hip-height"
+                          onCommit={(v) => { if (v != null) void execute('architecture.updateRoofOpening', { roofId: node.id, id: o.id, hipHeight: v }); }} /></label>
+                        <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Half-hip: hip pitch
+                        <NumberField value={o.hipPitch ?? null} blank min={1} max={85} suffix="°" readOnly={!node.editable} title="Half-hip: hip pitch" placeholder={String(o.pitch ?? 40)} style={{ width: '5em' }} testId="roof-dormer-hip-pitch"
+                          onCommit={(v) => { if (v != null) void execute('architecture.updateRoofOpening', { roofId: node.id, id: o.id, hipPitch: v }); }} /></label>
+                      </>}
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </Fragment>))}
           </tbody>
         </table>
       )}
