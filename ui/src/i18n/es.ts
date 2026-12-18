@@ -5401,6 +5401,7 @@ export const ES: Record<string, string> = {
   "Roof window": "Ventana de cubierta", "Dormer": "Buhardilla", "dormer": "buhardilla", "Shaped by hand": "Con forma a mano",
   "Hip": "A cuatro aguas", "Gable": "A dos aguas", "Shed": "A un agua", "Mansard": "Mansarda",
   "Barrel": "Bóveda", "Flat": "Plana", "hip": "a cuatro aguas", "gable": "a dos aguas",
+  "Dormer window: width": "Ventana de la buhardilla: ancho", "Dormer window: height": "Ventana de la buhardilla: alto",
   "Dormer roof": "Cubierta de la buhardilla",
   "halfhip": "a dos aguas con faldón", "Half-hip": "A dos aguas con faldón", "Half-hip: hip pitch": "Faldón: pendiente", "Half-hip: hip height": "Faldón: altura",
   "shed": "a un agua", "mansard": "mansarda", "barrel": "bóveda", "flat": "plana",

@@ -5399,6 +5399,7 @@ export const PT: Record<string, string> = {
   "Roof window": "Janela de telhado", "Dormer": "Água-furtada", "dormer": "água-furtada", "Shaped by hand": "Modelado à mão",
   "Hip": "Quatro águas", "Gable": "Duas águas", "Shed": "Uma água", "Mansard": "Mansarda",
   "Barrel": "Abobadado", "Flat": "Plano", "hip": "quatro águas", "gable": "duas águas",
+  "Dormer window: width": "Janela da água-furtada: largura", "Dormer window: height": "Janela da água-furtada: altura",
   "Dormer roof": "Telhado da água-furtada",
   "halfhip": "duas águas com meia tacaniça", "Half-hip": "Duas águas com meia tacaniça", "Half-hip: hip pitch": "Meia tacaniça: inclinação", "Half-hip: hip height": "Meia tacaniça: altura",
   "shed": "uma água", "mansard": "mansarda", "barrel": "abobadado", "flat": "plano",

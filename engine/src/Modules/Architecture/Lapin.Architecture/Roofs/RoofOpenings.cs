@@ -20,6 +20,10 @@ public sealed record RoofOpening(string Id, string Kind, string Name, Vec2 At, d
     public double? HipHeight => Json.Number(Fields["hipHeight"]);
     public double? HipPitch => Json.Number(Fields["hipPitch"]);
 
+    /// <summary>A dormer's front window as asked (null: as large as fits); never larger than fits, always centred.</summary>
+    public double? WindowWidth => Json.Number(Fields["windowWidth"]);
+    public double? WindowHeight => Json.Number(Fields["windowHeight"]);
+
     /// <summary>The opening's entry as the roof keeps it.</summary>
     public JsonObject Fields { get; init; } = new();
 
@@ -208,9 +212,11 @@ public static class RoofOpenings
             cheekL = [P(-w / 2, 0, z0), P(-w / 2, se, ze), P(-w / 2, 0, ze)];
             cheekR = [P(w / 2, 0, z0), P(w / 2, 0, ze), P(w / 2, se, ze)];
         }
-        // The front window: centred, 0.25 m in from the cheeks, from 0.15 m over the slope to 0.15 m under the eave.
-        var ww = w - 0.5;
-        Vec3[]? win = ww > 0.3 && hw > 0.6 ? [P(-ww / 2, 0, z0 + 0.15), P(ww / 2, 0, z0 + 0.15), P(ww / 2, 0, ze - 0.15), P(-ww / 2, 0, ze - 0.15)] : null;
+        // The front window: centred, from 0.15 m over the slope; at most 0.25 m in from the cheeks and 0.15 m under the eave, its
+        // width and height as asked within that.
+        var wTop = n.WindowHeight is { } wh ? Math.Min(z0 + 0.15 + wh, ze - 0.15) : ze - 0.15;
+        var ww = Math.Min(w - 0.5, n.WindowWidth ?? double.MaxValue);
+        Vec3[]? win = ww > 0.3 && hw > 0.6 && wTop - z0 - 0.15 > 0.3 ? [P(-ww / 2, 0, z0 + 0.15), P(ww / 2, 0, z0 + 0.15), P(ww / 2, 0, wTop), P(-ww / 2, 0, wTop)] : null;
         return new DormerParts(notch, planes, [.. front], cheekL, cheekR, win, t);
     }
 
@@ -263,9 +269,11 @@ public static class RoofOpenings
         var se = (ze - z0) / h.Tan;
         Vec3[] cheekL = [P(-w / 2, 0, z0), P(-w / 2, se, ze), P(-w / 2, 0, ze)];
         Vec3[] cheekR = [P(w / 2, 0, z0), P(w / 2, 0, ze), P(w / 2, se, ze)];
-        // The front window: centred, 0.15 m over the slope to 0.15 m under the hip's foot, 0.25 m in from the rakes at its top.
-        var (wb, wt) = (z0 + 0.15, zf - 0.15);
-        var ww = 2 * (Math.Min(w / 2, (zr - wt) / tanD) - 0.25);
+        // The front window: centred, from 0.15 m over the slope; at most 0.15 m under the hip's foot and 0.25 m in from the rakes
+        // at its top, its width and height as asked within that.
+        var wb = z0 + 0.15;
+        var wt = n.WindowHeight is { } wh ? Math.Min(wb + wh, zf - 0.15) : zf - 0.15;
+        var ww = Math.Min(2 * (Math.Min(w / 2, (zr - wt) / tanD) - 0.25), n.WindowWidth ?? double.MaxValue);
         Vec3[]? win = ww > 0.3 && wt - wb > 0.3 ? [P(-ww / 2, 0, wb), P(ww / 2, 0, wb), P(ww / 2, 0, wt), P(-ww / 2, 0, wt)] : null;
         return new DormerParts(notch, planes, [.. front], cheekL, cheekR, win, t);
     }

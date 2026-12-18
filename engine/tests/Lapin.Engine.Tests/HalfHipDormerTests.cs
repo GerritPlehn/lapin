@@ -13,10 +13,12 @@ public class HalfHipDormerTests
 {
     static readonly RoofOpenings.Host Slope = new(0, null!, p => p.Y, new Vec2(1, 0), new Vec2(0, 1), 1.0);
 
-    static RoofOpenings.DormerParts Shape(double? hipHeight = null, double hipPitch = 10)
+    static RoofOpenings.DormerParts Shape(double? hipHeight = null, double hipPitch = 10, double? windowWidth = null, double? windowHeight = null)
     {
         var o = new JsonObject { ["id"] = "d", ["kind"] = "dormer", ["x"] = 0, ["y"] = 1, ["width"] = 2, ["wallHeight"] = 0.15, ["pitch"] = 60, ["overhang"] = 0.2, ["dormerShape"] = "halfhip", ["hipPitch"] = hipPitch };
         if (hipHeight is { } hh) o["hipHeight"] = hh;
+        if (windowWidth is { } ww) o["windowWidth"] = ww;
+        if (windowHeight is { } wh) o["windowHeight"] = wh;
         var n = RoofOpening.From(o)!;
         return RoofOpenings.DormerShape(n, Slope, n.At)!;
     }
@@ -98,5 +100,22 @@ public class HalfHipDormerTests
         Assert.Equal(meet, hip.Vertices.Max(p => p.Y), 6);
         // The notch ends there too: beyond it the roof's covering laps over the dormer's.
         Assert.Equal(meet, d.Notch.Max(p => p.Y), 6);
+    }
+
+    [Fact]
+    public void Its_window_is_as_wide_and_tall_as_asked_within_what_fits()
+    {
+        static (double W, double H) Size(Vec3[] w) => (w.Max(p => p.X) - w.Min(p => p.X), w.Max(p => p.Z) - w.Min(p => p.Z));
+        var free = Size(Shape().FrontWindow!);
+        var asked = Size(Shape(windowWidth: 0.8, windowHeight: 0.6).FrontWindow!);
+        Assert.Equal(0.8, asked.W, 9);
+        Assert.Equal(0.6, asked.H, 9);
+        Assert.Equal(0, Shape(windowWidth: 0.8).FrontWindow!.Average(p => p.X), 9);
+        // Larger than fits: as large as fits.
+        var big = Size(Shape(windowWidth: 5, windowHeight: 5).FrontWindow!);
+        Assert.Equal(free.W, big.W, 9);
+        Assert.Equal(free.H, big.H, 9);
+        // A lower window may be wider under the rakes: still within them.
+        Assert.True(Size(Shape(windowWidth: 5, windowHeight: 0.5).FrontWindow!).W > free.W);
     }
 }

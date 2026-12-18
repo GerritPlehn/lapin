@@ -148,6 +148,13 @@ export function RoofSection({ node }: { node: NodeDto }) {
                         onChange={(ev) => void execute('architecture.updateRoofOpening', { roofId: node.id, id: o.id, dormerShape: ev.target.value })}>
                         <option value="gable">Gable</option><option value="shed">Shed</option><option value="halfhip">Half-hip</option>
                       </select>
+                      {/* Its front window (blank: as large as fits; larger than fits, as large as fits). */}
+                      <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Dormer window: width
+                        <LengthField metres={o.windowWidth ?? null} blank min={0.3} readOnly={!node.editable} title="Dormer window: width" style={{ width: '6em' }} testId="roof-dormer-window-width"
+                          onCommit={(v) => { if (v != null) void execute('architecture.updateRoofOpening', { roofId: node.id, id: o.id, windowWidth: v }); }} /></label>
+                      <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Dormer window: height
+                        <LengthField metres={o.windowHeight ?? null} blank min={0.3} readOnly={!node.editable} title="Dormer window: height" style={{ width: '6em' }} testId="roof-dormer-window-height"
+                          onCommit={(v) => { if (v != null) void execute('architecture.updateRoofOpening', { roofId: node.id, id: o.id, windowHeight: v }); }} /></label>
                       {o.dormerShape === 'halfhip' && <>
                         <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Half-hip: hip height
                         <LengthField metres={o.hipHeight ?? null} blank min={0} readOnly={!node.editable} title="Half-hip: hip height" style={{ width: '6em' }} testId="roof-dormer-hip-height"

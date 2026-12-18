@@ -5401,6 +5401,7 @@ export const DE: Record<string, string> = {
   "Roof window": "Dachfenster", "Dormer": "Gaube", "dormer": "Gaube", "Shaped by hand": "Von Hand geformt",
   "Hip": "Walmdach", "Gable": "Satteldach", "Shed": "Pultdach", "Mansard": "Mansarddach",
   "Barrel": "Tonnendach", "Flat": "Flachdach", "hip": "Walmdach", "gable": "Satteldach",
+  "Dormer window: width": "Gaubenfenster: Breite", "Dormer window: height": "Gaubenfenster: Höhe",
   "Dormer roof": "Gaubendach",
   "halfhip": "Krüppelwalmdach", "Half-hip": "Krüppelwalmdach", "Half-hip: hip pitch": "Krüppelwalm: Neigung des Walms", "Half-hip: hip height": "Krüppelwalm: Höhe des Walms",
   "shed": "Pultdach", "mansard": "Mansarddach", "barrel": "Tonnendach", "flat": "Flachdach",

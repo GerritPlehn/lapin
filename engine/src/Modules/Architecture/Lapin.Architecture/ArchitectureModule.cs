@@ -1107,7 +1107,7 @@ public sealed class ArchitectureModule : ILapinModule, IViewAnnotations
                   ?? throw new CommandException("Click on a slope of a roof.");
             var kind = (string?)a["kind"] switch { RoofOpening.Dormer => RoofOpening.Dormer, RoofOpening.Cutout => RoofOpening.Cutout, _ => RoofOpening.Window };
             var o = new JsonObject { ["id"] = ctx.NewId(), ["kind"] = kind, ["x"] = at.X, ["y"] = at.Y };
-            foreach (var k in new[] { "width", "length", "wallHeight", "pitch", "overhang", "thickness", "hipHeight", "hipPitch" }) if (Json.Number(a[k]) is { } v) o[k] = v;
+            foreach (var k in new[] { "width", "length", "wallHeight", "pitch", "overhang", "thickness", "hipHeight", "hipPitch", "windowWidth", "windowHeight" }) if (Json.Number(a[k]) is { } v) o[k] = v;
             if ((string?)a["dormerShape"] is "shed" or "gable" or "halfhip") o["dormerShape"] = (string?)a["dormerShape"];
             // A roof cut-out (decision 1155): its balcony's settings, every one written out so its fields show them.
             if (kind == RoofOpening.Cutout) CutoutFields(ctx.Model, o, a, true);
@@ -1122,7 +1122,7 @@ public sealed class ArchitectureModule : ILapinModule, IViewAnnotations
             var roof = Spatial.Require(ctx.Model, (string?)a["roofId"], IfcClass.Roof);
             var list = (roof.Attrs["openings"] as JsonArray)?.Select(x => (JsonObject)x!.DeepClone()).ToList() ?? [];
             var o = list.FirstOrDefault(x => (string?)x["id"] == (string?)a["id"]) ?? throw new CommandException("The roof has no such opening.");
-            foreach (var k in new[] { "x", "y", "width", "length", "wallHeight", "pitch", "overhang", "thickness", "hipHeight", "hipPitch" }) if (Json.Number(a[k]) is { } v) o[k] = v;
+            foreach (var k in new[] { "x", "y", "width", "length", "wallHeight", "pitch", "overhang", "thickness", "hipHeight", "hipPitch", "windowWidth", "windowHeight" }) if (Json.Number(a[k]) is { } v) o[k] = v;
             if ((string?)a["dormerShape"] is "shed" or "gable" or "halfhip") o["dormerShape"] = (string?)a["dormerShape"];
             if (((string?)a["name"])?.Trim() is { Length: > 0 } n) o["name"] = n;
             if ((string?)o["kind"] == RoofOpening.Cutout) CutoutFields(ctx.Model, o, a, false);

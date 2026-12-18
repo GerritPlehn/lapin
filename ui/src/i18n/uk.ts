@@ -7922,6 +7922,7 @@ export const UK: Record<string, string> = {
   "Shed": "Односхилий",
   "Mansard": "Мансардний",
   "Barrel": "Склепінчастий",
+  "Dormer window: width": "Слухове вікно: ширина вікна", "Dormer window: height": "Слухове вікно: висота вікна",
   "Dormer roof": "Дах слухового вікна",
   "halfhip": "напіввальмовий", "Half-hip": "Напіввальмовий", "Half-hip: hip pitch": "Напіввальма: ухил", "Half-hip: hip height": "Напіввальма: висота",
   "Flat": "Плаский",

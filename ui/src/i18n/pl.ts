@@ -5398,6 +5398,7 @@ export const PL: Record<string, string> = {
   "Roof window": "Okno dachowe", "Dormer": "Lukarna", "dormer": "lukarna", "Shaped by hand": "Kształtowane ręcznie",
   "Hip": "Kopertowy", "Gable": "Dwuspadowy", "Shed": "Jednospadowy", "Mansard": "Mansardowy",
   "Barrel": "Kolebkowy", "Flat": "Płaski", "hip": "kopertowy", "gable": "dwuspadowy",
+  "Dormer window: width": "Okno lukarny: szerokość", "Dormer window: height": "Okno lukarny: wysokość",
   "Dormer roof": "Dach lukarny",
   "halfhip": "naczółkowy", "Half-hip": "Naczółkowy", "Half-hip: hip pitch": "Naczółek: spadek", "Half-hip: hip height": "Naczółek: wysokość",
   "shed": "jednospadowy", "mansard": "mansardowy", "barrel": "kolebkowy", "flat": "płaski",

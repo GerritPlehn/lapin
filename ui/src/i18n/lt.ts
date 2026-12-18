@@ -7966,6 +7966,7 @@ export const LT: Record<string, string> = {
   "Shed": "Vienšlaitis",
   "Mansard": "Mansardinis",
   "Barrel": "Skliautinis",
+  "Dormer window: width": "Stoglangio langas: plotis", "Dormer window: height": "Stoglangio langas: aukštis",
   "Dormer roof": "Stoglangio stogas",
   "halfhip": "pusvalminis", "Half-hip": "Pusvalminis", "Half-hip: hip pitch": "Pusvalminis: valmo nuolydis", "Half-hip: hip height": "Pusvalminis: valmo aukštis",
   "Flat": "Plokščias",

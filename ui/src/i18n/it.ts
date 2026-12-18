@@ -5401,6 +5401,7 @@ export const IT: Record<string, string> = {
   "Roof window": "Finestra da tetto", "Dormer": "Abbaino", "dormer": "abbaino", "Shaped by hand": "Sagomato a mano",
   "Hip": "A padiglione", "Gable": "A capanna", "Shed": "A una falda", "Mansard": "Mansarda",
   "Barrel": "A botte", "Flat": "Piano", "hip": "a padiglione", "gable": "a capanna",
+  "Dormer window: width": "Finestra dell'abbaino: larghezza", "Dormer window: height": "Finestra dell'abbaino: altezza",
   "Dormer roof": "Tetto dell'abbaino",
   "halfhip": "a mezzo padiglione", "Half-hip": "A mezzo padiglione", "Half-hip: hip pitch": "Mezzo padiglione: pendenza", "Half-hip: hip height": "Mezzo padiglione: altezza",
   "shed": "a una falda", "mansard": "mansarda", "barrel": "a botte", "flat": "piano",

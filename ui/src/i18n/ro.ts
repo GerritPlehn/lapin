@@ -5395,6 +5395,7 @@ export const RO: Record<string, string> = {
   "Roof window": "Fereastră de acoperiș", "Dormer": "Lucarnă", "dormer": "lucarnă", "Shaped by hand": "Formă liberă",
   "Hip": "În patru ape", "Gable": "În două ape", "Shed": "Într-o apă", "Mansard": "Mansardă",
   "Barrel": "Boltit", "Flat": "Terasă", "hip": "în patru ape", "gable": "în două ape",
+  "Dormer window: width": "Fereastra lucarnei: lățime", "Dormer window: height": "Fereastra lucarnei: înălțime",
   "Dormer roof": "Acoperișul lucarnei",
   "halfhip": "cu fronton teșit", "Half-hip": "Cu fronton teșit", "Half-hip: hip pitch": "Fronton teșit: panta teșiturii", "Half-hip: hip height": "Fronton teșit: înălțimea teșiturii",
   "shed": "într-o apă", "mansard": "mansardă", "barrel": "boltit", "flat": "terasă",
