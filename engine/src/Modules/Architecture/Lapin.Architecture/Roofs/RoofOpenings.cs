@@ -13,6 +13,13 @@ public sealed record RoofOpening(string Id, string Kind, string Name, Vec2 At, d
 {
     public const string Window = "window", Dormer = "dormer", Cutout = "cutout";
 
+    /// <summary>A dormer's roof shapes besides the plain gable: a shed, and a half-hip (its gable's top hipped back into the slope).</summary>
+    public const string ShedShape = "shed", HalfHipShape = "halfhip";
+
+    /// <summary>A half-hip dormer's hip: its height from foot to ridge (null: a third of the gable) and its pitch (null: the dormer's).</summary>
+    public double? HipHeight => Json.Number(Fields["hipHeight"]);
+    public double? HipPitch => Json.Number(Fields["hipPitch"]);
+
     /// <summary>The opening's entry as the roof keeps it.</summary>
     public JsonObject Fields { get; init; } = new();
 
@@ -20,12 +27,13 @@ public sealed record RoofOpening(string Id, string Kind, string Name, Vec2 At, d
     {
         if (n is not JsonObject o || (string?)o["id"] is not { } id) return null;
         var kind = (string?)o["kind"] switch { Dormer => Dormer, Cutout => Cutout, _ => Window };
-        var shed = (string?)o["dormerShape"] == "shed";
+        var shape = (string?)o["dormerShape"] is ShedShape or HalfHipShape ? (string)o["dormerShape"]! : "gable";
+        var shed = shape == ShedShape;
         return new RoofOpening(id, kind, (string?)o["name"] ?? (kind switch { Window => "Roof window", Dormer => "Dormer", _ => "Roof cut-out" }),
             new Vec2(Json.Number(o["x"]) ?? 0, Json.Number(o["y"]) ?? 0),
             Json.Number(o["width"]) ?? (kind switch { Window => 0.78, Dormer => 1.6, _ => RoofCutouts.DefaultWidth }),
             kind == Cutout ? Json.Number(o["depth"]) ?? RoofCutouts.DefaultDepth : Json.Number(o["length"]) ?? 1.18,
-            shed ? "shed" : "gable", Json.Number(o["wallHeight"]) ?? 1.2, Json.Number(o["pitch"]) ?? (shed ? 15 : 40),
+            shape,Json.Number(o["wallHeight"]) ?? 1.2, Json.Number(o["pitch"]) ?? (shed ? 15 : 40),
             Json.Number(o["overhang"]) ?? 0.2, Json.Number(o["thickness"]) ?? 0.15) { Fields = o };
     }
 }
@@ -89,7 +97,11 @@ public static class RoofOpenings
                 o.Add(cut);
                 continue;
             }
-            var hole = n.Kind == RoofOpening.Window ? WindowHole(n, host, n.At) : DormerShape(n, host, n.At)?.Notch;
+            // A half-hip dormer's notch ends where its roof's top meets this roof's (its hip may be flatter): the band thicknesses.
+            (double, double)? band = null;
+            if (n.DormerShape == RoofOpening.HalfHipShape && (resolved ??= Roof.Resolve(roof, m)) is { } rr)
+                band = (rr.Covering.Thickness + DormerRoofDepth, rr.Framed ? rr.StructureDepth + rr.Covering.Thickness : rr.Thickness);
+            var hole = n.Kind == RoofOpening.Window ? WindowHole(n, host, n.At) : DormerShape(n, host, n.At, band)?.Notch;
             if (hole == null) { diags.Add($"„{n.Name}”: the dormer is taller than the slope it sits on."); continue; }
             var plan = host.Plane.Points.Select(q => q.Xy).ToList();
             var inset = Polygon2.Offset(Polygon2.EnsureCcw(plan).ToList(), plan.Select(_ => -0.15).ToArray());
@@ -144,7 +156,12 @@ public static class RoofOpenings
     /// <summary>A dormer resolved in its host plane's frame (u along the eave, s up the slope in plan, from the front wall).</summary>
     public sealed record DormerParts(Vec3[] Notch, List<Vec3[]> RoofPlanes, Vec3[] Front, Vec3[] CheekL, Vec3[] CheekR, Vec3[]? FrontWindow, double Thickness);
 
-    public static DormerParts? DormerShape(RoofOpening n, Host h, Vec2 c)
+    /// <summary>A dormer's roof: its covering's thickness and this much more (its boards and battens).</summary>
+    public const double DormerRoofDepth = 0.12;
+
+    /// <param name="band">A half-hip dormer's roof thickness and that of the roof it stands on, square to their planes: its notch
+    /// then ends where the two tops meet (<see cref="HalfHipRoof"/>).</param>
+    public static DormerParts? DormerShape(RoofOpening n, Host h, Vec2 c, (double Depth, double MainDepth)? band = null)
     {
         var w = n.Width;
         var hw = n.WallHeight;           // the front wall above the slope
@@ -174,6 +191,8 @@ public static class RoofOpenings
             cheekL = [P(-w / 2, 0, z0), P(-w / 2, sm, zm), P(-w / 2, 0, ze)];
             cheekR = [P(w / 2, 0, z0), P(w / 2, 0, ze), P(w / 2, sm, zm)];
         }
+        else if (n.DormerShape == RoofOpening.HalfHipShape && HalfHip(n, h, c, z0, ze, band) is { } hh)
+            return hh;
         else
         {
             // Two planes from eaves at the walls' tops to a ridge up the slope; each meets the slope in a valley.
@@ -195,8 +214,160 @@ public static class RoofOpenings
         return new DormerParts(notch, planes, [.. front], cheekL, cheekR, win, t);
     }
 
+    /// <summary>
+    /// A half-hip dormer: the gable dormer's two planes (eaves at the cheeks' tops) and a hip rising back from the front wall's
+    /// top at its foot, <c>hipHeight</c> under the gable's ridge. The dormer's roof is the lowest of the three planes wherever it
+    /// stands over the slope, so the hip meets the side planes in true hip lines and each plane meets the slope in a valley; a
+    /// hip flatter than the slope runs into it along a level line before the ridge. Null for a hip of no height (a plain gable).
+    /// </summary>
+    static DormerParts? HalfHip(RoofOpening n, Host h, Vec2 c, double z0, double ze, (double Depth, double MainDepth)? band)
+    {
+        if (HipFrame.Of(n, h, c, z0, ze) is not { } f) return null;
+        var (w, o, t, tanD, zr, zf) = (n.Width, n.Overhang, n.Thickness, f.TanD, f.Zr, f.Zf);
+        var (left, right, hipPl, slope, top, deep) = (f.Top[0], f.Top[1], f.Top[2], f.Slope, f.Top, f.Deep);
+        double Z((double A, double B, double C) p, double u, double s) => HipFrame.Z(p, u, s);
+        Vec3 P(double u, double s, double z) => f.P(u, s, z);
+        List<(double U, double S)> Region(int i, double u0, double u1, double s0) => f.Region(i, u0, u1, s0, slope, top[i]);
+        var planes = new List<Vec3[]>();
+        for (var i = 0; i < top.Length; i++)
+        {
+            var r = Region(i, -w / 2 - o, w / 2 + o, -o);
+            if (r.Count > 2) planes.Add([.. r.Select(q => P(q.U, q.S, Z(top[i], q.U, q.S)))]);
+        }
+        // The notch: under the walls, wherever the dormer's roof stands over the slope (each plane over it: convex).
+        List<(double U, double S)> nq = [(-w / 2, 0), (w / 2, 0), (w / 2, deep), (-w / 2, deep)];
+        foreach (var p in top) nq = nq.Count > 2 ? Clip(nq, (slope.A - p.A, slope.B - p.B, slope.C - p.C)) : nq;
+        // And where its roof's top stands over the top of the roof it is in: that roof's covering laps over it beyond.
+        if (band is { } bd)
+        {
+            var mainTop = f.Lift(slope, bd.MainDepth);
+            foreach (var p in top) nq = nq.Count > 2 ? Clip(nq, (mainTop.A - f.Lift(p, bd.Depth).A, mainTop.B - p.B, mainTop.C - p.C)) : nq;
+        }
+        if (nq.Count < 3) return null;
+        var notch = nq.Select(q => P(q.U, q.S, Z(slope, q.U, q.S))).ToArray();
+        // The front wall: from the slope up to the roof's lowest plane along s = 0, its corners where two planes cross.
+        double Roof(double u, double s) => top.Min(p => Z(p, u, s));
+        var us = new List<double> { -w / 2, w / 2, 0 };
+        foreach (var (p, q) in new[] { (left, hipPl), (right, hipPl) })
+            if (Math.Abs(p.B - q.B) > 1e-12) { var u = (q.A - p.A) / (p.B - q.B); if (u > -w / 2 && u < w / 2) us.Add(u); }
+        us = [.. us.Distinct().OrderByDescending(u => u)];
+        var front = new List<Vec3> { P(-w / 2, 0, z0), P(w / 2, 0, z0) };
+        // The top's corners, less those on a straight run (the ridge's middle under a hip).
+        var tops = us.Select(u => (U: u, Z: Roof(u, 0))).ToList();
+        for (var i = tops.Count - 2; i > 0; i--)
+        {
+            var (a, b, q) = (tops[i - 1], tops[i], tops[i + 1]);
+            if (Math.Abs((b.U - a.U) * (q.Z - a.Z) - (b.Z - a.Z) * (q.U - a.U)) < 1e-9) tops.RemoveAt(i);
+        }
+        front.AddRange(tops.Select(q => P(q.U, 0, q.Z)));
+        var se = (ze - z0) / h.Tan;
+        Vec3[] cheekL = [P(-w / 2, 0, z0), P(-w / 2, se, ze), P(-w / 2, 0, ze)];
+        Vec3[] cheekR = [P(w / 2, 0, z0), P(w / 2, 0, ze), P(w / 2, se, ze)];
+        // The front window: centred, 0.15 m over the slope to 0.15 m under the hip's foot, 0.25 m in from the rakes at its top.
+        var (wb, wt) = (z0 + 0.15, zf - 0.15);
+        var ww = 2 * (Math.Min(w / 2, (zr - wt) / tanD) - 0.25);
+        Vec3[]? win = ww > 0.3 && wt - wb > 0.3 ? [P(-ww / 2, 0, wb), P(ww / 2, 0, wb), P(ww / 2, 0, wt), P(-ww / 2, 0, wt)] : null;
+        return new DormerParts(notch, planes, [.. front], cheekL, cheekR, win, t);
+    }
+
+    /// <summary>
+    /// A half-hip dormer's planes over (u along the eave, s up the slope from the front wall), each z = A + B·u + C·s: its two
+    /// sides and its hip (<see cref="Top"/>), the slope it stands on, and the plan point (u, s) at height z.
+    /// </summary>
+    sealed record HipFrame((double A, double B, double C)[] Top, (double A, double B, double C) Slope, double TanD, double Zr, double Zf, double Deep, Vec2 C, Host H)
+    {
+        public static HipFrame? Of(RoofOpening n, Host h, Vec2 c, double z0, double ze)
+        {
+            var w = n.Width;
+            var tanD = Math.Tan(n.Pitch * Math.PI / 180);
+            var zr = ze + w / 2 * tanD;
+            var hip = Math.Clamp(n.HipHeight ?? (zr - ze) / 3, 0, zr - ze);
+            if (hip < 1e-3) return null;
+            var zf = zr - hip;
+            var tanH = Math.Tan(Math.Clamp(n.HipPitch ?? n.Pitch, 1, 85) * Math.PI / 180);
+            // Deep enough that the ridge has met the slope.
+            return new HipFrame([(zr, tanD, 0), (zr, -tanD, 0), (zf, 0, tanH)], (z0, 0, h.Tan), tanD, zr, zf, (zr - z0) / h.Tan + 1, c, h);
+        }
+
+        public static double Z((double A, double B, double C) p, double u, double s) => p.A + p.B * u + p.C * s;
+
+        /// <summary>The plane lifted by a thickness square to it.</summary>
+        public (double A, double B, double C) Lift((double A, double B, double C) p, double d) => (p.A + d * Math.Sqrt(1 + p.B * p.B + p.C * p.C), p.B, p.C);
+
+        public Vec3 P(double u, double s, double z) { var q = C + H.D * u + H.N * s; return q.At(z); }
+
+        /// <summary>The plane's upward normal in the world.</summary>
+        public Vec3 Normal((double A, double B, double C) p) { var g = H.D * p.B + H.N * p.C; return new Vec3(-g.X, -g.Y, 1); }
+
+        /// <summary>
+        /// Where plane i is the roof (the lowest of the three, under its own <paramref name="own"/>, a lifted copy or itself) and
+        /// <paramref name="own"/> stands over <paramref name="floor"/>, inside the box given; convex, counter-clockwise.
+        /// </summary>
+        public List<(double U, double S)> Region(int i, double u0, double u1, double s0, (double A, double B, double C) floor, (double A, double B, double C) own, double deep = 0)
+        {
+            var d = Math.Max(Deep, deep);
+            List<(double U, double S)> poly = [(u0, s0), (u1, s0), (u1, d), (u0, d)];
+            for (var j = 0; j < Top.Length && poly.Count > 2; j++)
+                if (j != i) poly = Clip(poly, (Top[i].A - Top[j].A, Top[i].B - Top[j].B, Top[i].C - Top[j].C));
+            return poly.Count > 2 ? Clip(poly, (floor.A - own.A, floor.B - own.B, floor.C - own.C)) : poly;
+        }
+    }
+
+    /// <summary>
+    /// A half-hip dormer's roof as bodies <paramref name="depth"/> thick square to their planes: each cut by the others' tops (no
+    /// horns where a steep side meets the flatter hip), carried back until its top meets the top of the roof it stands on
+    /// (<paramref name="mainDepth"/> thick), so that roof's cut edge never stands over it, and kept above that roof's underside.
+    /// </summary>
+    static List<Solid> HalfHipRoof(Placed p, double depth, double mainDepth)
+    {
+        var (n, h, c) = (p.Opening, p.Host, p.Center);
+        var z0 = h.Z(c);
+        if (HipFrame.Of(n, h, c, z0, z0 + n.WallHeight) is not { } f) return [];
+        var (w, o) = (n.Width, n.Overhang);
+        double Vertical((double A, double B, double C) q, double d) => d * Math.Sqrt(1 + q.B * q.B + q.C * q.C);
+        var lifted = f.Top.Select(q => f.Lift(q, depth)).ToArray();
+        var mainTop = f.Lift(f.Slope, mainDepth);
+        var deep = (lifted.Max(q => q.A) - mainTop.A) / f.Slope.C + 1;
+        var o2 = new List<Solid>();
+        for (var i = 0; i < f.Top.Length; i++)
+        {
+            var r = f.Region(i, -w / 2 - o, w / 2 + o, -o, mainTop, lifted[i], deep);
+            if (r.Count < 3) continue;
+            var profile = r.Select(q => f.P(q.U, q.S, HipFrame.Z(f.Top[i], q.U, q.S))).ToArray();
+            var keep = new List<(Vec3 Point, Vec3 Normal)> { (f.P(0, 0, f.Slope.A), f.Normal(f.Slope)) };
+            for (var j = 0; j < f.Top.Length; j++)
+                if (j != i) keep.Add((f.P(0, 0, lifted[j].A), -f.Normal(lifted[j])));
+            if (Prism.ExtrudeClipped(profile, new Vec3(0, 0, Vertical(f.Top[i], depth)), keep, "dormer-roof") is { } s) o2.Add(s);
+        }
+        return o2;
+    }
+
+    /// <summary>A convex polygon kept where a + b·u + c·s ≤ 0 (Sutherland–Hodgman, one edge).</summary>
+    static List<(double U, double S)> Clip(List<(double U, double S)> poly, (double A, double B, double C) f)
+    {
+        double F((double U, double S) p) => f.A + f.B * p.U + f.C * p.S;
+        var outList = new List<(double U, double S)>();
+        for (var i = 0; i < poly.Count; i++)
+        {
+            var (p, q) = (poly[i], poly[(i + 1) % poly.Count]);
+            var (fp, fq) = (F(p), F(q));
+            if (fp <= 1e-12) outList.Add(p);
+            if ((fp < -1e-12 && fq > 1e-12) || (fp > 1e-12 && fq < -1e-12))
+            {
+                var k = fp / (fp - fq);
+                outList.Add((p.U + (q.U - p.U) * k, p.S + (q.S - p.S) * k));
+            }
+        }
+        // Points closer than a tenth of a millimetre are one.
+        var clean = new List<(double U, double S)>();
+        foreach (var p in outList)
+            if (clean.Count == 0 || Math.Abs(p.U - clean[^1].U) + Math.Abs(p.S - clean[^1].S) > 1e-7) clean.Add(p);
+        if (clean.Count > 1 && Math.Abs(clean[0].U - clean[^1].U) + Math.Abs(clean[0].S - clean[^1].S) <= 1e-7) clean.RemoveAt(clean.Count - 1);
+        return clean;
+    }
+
     /// <summary>A dormer: its walls (the front with its window), its roof, its pane.</summary>
-    public static (List<Solid> Walls, List<Solid> Roof, List<Solid> Glass, PlanItem Plan) DormerGeometry(Placed p, double coveringThickness)
+    public static (List<Solid> Walls, List<Solid> Roof, List<Solid> Glass, PlanItem Plan) DormerGeometry(Placed p, double coveringThickness, double mainDepth = 0)
     {
         var d = DormerShape(p.Opening, p.Host, p.Center)!;
         var walls = new List<Solid>();
@@ -207,13 +378,15 @@ public static class RoofOpenings
         if (Prism.Extrude(d.Front, d.FrontWindow is { } fw ? [fw] : null, back, "dormer") is { } front) walls.Add(front);
         if (Prism.Extrude(d.CheekL, null, side, "dormer") is { } l) walls.Add(l);
         if (Prism.Extrude(d.CheekR, null, -side, "dormer") is { } r) walls.Add(r);
-        foreach (var pl in d.RoofPlanes)
+        if (p.Opening.DormerShape == RoofOpening.HalfHipShape && HalfHipRoof(p, coveringThickness + DormerRoofDepth, mainDepth) is { Count: > 0 } hipRoof)
+            roof.AddRange(hipRoof);
+        else foreach (var pl in d.RoofPlanes)
         {
             var cos = Math.Abs(VecMath.NewellNormal(pl).Normalized().Z);
             if (Prism.Extrude(pl, null, new Vec3(0, 0, (coveringThickness + 0.12) / cos), "dormer-roof") is { } s) roof.Add(s);
         }
         if (d.FrontWindow is { } win && Prism.Extrude(win.Select(q => q + back * 0.4).ToArray(), null, back * 0.2, "glass") is { } g) glass.Add(g);
-        return (walls, roof, glass, new PlanItem("overhead", true, d.Notch.Select(q => q.Xy).ToArray()));
+        return (walls, roof, glass, new PlanItem("overhead", true, p.Hole.Select(q => q.Xy).ToArray()));
     }
 
     /// <summary>What the openings count and cover: roof windows by size; dormers' walls (less their windows) and their covering.</summary>
